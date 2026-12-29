@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="author" content="Gerardo Reyes Llamas" />
+  <meta name="description" content="CLIC-CLAC: Pluma Extrema (Edición Calambre) - 50 plumas progresivas, fondos animados, Modo Bajo de 3 dedos y música SNES 16-bit." />
+  <title>CLIC-CLAC: Pluma Extrema (50 Plumas + Música SNES)</title>
+  <style>
+    :root {
+      --bg: #0f0e17;
+      --panel: rgba(20, 18, 30, 0.80);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f6f7fb;
+      --muted: #b8c1ec;
+      --accent: #ff3e6c;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      touch-action: manipulation;
+    }
+
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    .hud {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: auto;
+      flex-wrap: nowrap;
+    }
+
+    .pen-badge {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      border-radius: 14px;
+      padding: 6px 9px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .lvl-pill {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 9px;
+      white-space: nowrap;
+      letter-spacing: 0.3px;
+    }
+
+    .pen-meta {
+      min-width: 0;
+    }
+
+    .pen-meta .label {
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      line-height: 1.1;
+    }
+
+    .pen-meta .name {
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .btn-icon {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      border-radius: 11px;
+      height: 34px;
+      min-width: 34px;
+      padding: 0 7px;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+
+    .btn-icon:active {
+      transform: scale(0.94);
+    }
+
+    .btn-toggle.muted {
+      opacity: 0.58;
+      border-color: rgba(255, 62, 108, 0.55);
+      color: #ff8aa6;
+    }
+
+    .progress-wrap {
+      margin-top: 7px;
+      pointer-events: none;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff3e6c, #ffbe0b);
+      border-radius: 99px;
+      transition: width 0.12s ease-out;
+    }
+
+    .progress-text {
+      margin-top: 4px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: var(--muted);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+    }
+
+    .bass-hud {
+      margin-top: 6px;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .bass-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(15, 14, 23, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 99px;
+      padding: 4px 12px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.45px;
+    }
+
+    .bass-dots {
+      display: inline-flex;
+      gap: 5px;
+    }
+
+    .bass-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.5);
+      background: transparent;
+      transition: transform 0.08s, background 0.08s;
+    }
+
+    .bass-dot.active {
+      background: #00f5d4;
+      border-color: #00f5d4;
+      transform: scale(1.25);
+      box-shadow: 0 0 8px #00f5d4;
+    }
+
+    .bottom-area {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      border-radius: 14px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .clicks-num {
+      font-size: 22px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.5px;
+    }
+
+    .clicks-lbl {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 0.6px;
+    }
+
+    .fatigue-card {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .pen-selector {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px 2px 4px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .pen-selector::-webkit-scrollbar {
+      display: none;
+    }
+
+    .pen-chip {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: rgba(20, 18, 30, 0.88);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .pen-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .pen-chip.locked {
+      opacity: 0.42;
+      border-style: dashed;
+    }
+
+    .footer-credit {
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.65);
+      letter-spacing: 0.3px;
+      pointer-events: none;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 320px;
+      background: #171525;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal-card h2 {
+      margin: 0 0 6px;
+      font-size: 18px;
+    }
+
+    .modal-card p {
+      margin: 6px 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .modal-card .author {
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      margin-top: 10px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .modal-btn {
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 9px 18px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .modal-btn.secondary {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="hud">
+    <div>
+      <div class="top-bar">
+        <div class="pen-badge">
+          <span class="lvl-pill" id="lvlPill">NVL 1</span>
+          <div class="pen-meta">
+            <div class="label">Pluma actual</div>
+            <div class="name" id="penName">Oficina Clásica</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="btn-icon btn-toggle" id="muteBtn" aria-label="Silenciar efectos de sonido">🔊 ON</button>
+          <button class="btn-icon btn-toggle" id="musicBtn" aria-label="Música SNES">🎵 ON</button>
+          <button class="btn-icon" id="vibBtn" aria-label="Vibración">📳</button>
+          <button class="btn-icon" id="infoBtn" aria-label="Autoría">©</button>
+          <button class="btn-icon" id="resetBtn" aria-label="Reiniciar progreso">↺</button>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-text" id="progressText">Siguiente pluma en 25 clics</div>
+      </div>
+
+      <div class="bass-hud">
+        <div class="bass-pill">
+          <span>MODO BAJO</span>
+          <span class="bass-dots">
+            <i class="bass-dot" id="dot0"></i>
+            <i class="bass-dot" id="dot1"></i>
+            <i class="bass-dot" id="dot2"></i>
+          </span>
+          <span id="tripleCount">×0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-area">
+      <div class="stats-row">
+        <div class="stat-card">
+          <span class="clicks-num" id="clicksNum">0</span>
+          <span class="clicks-lbl">CLICS</span>
+        </div>
+        <div class="stat-card fatigue-card">
+          <span id="fatigueLabel">RELAX</span>
+          <span id="cpsNum">0.0 CPS</span>
+        </div>
+      </div>
+
+      <div class="pen-selector" id="penSelector"></div>
+
+      <div class="footer-credit">Creado por Gerardo Reyes Llamas</div>
+    </div>
+  </div>
+
+  <!-- Modal de Autoría -->
+  <div class="modal-backdrop" id="authorModal">
+    <div class="modal-card">
+      <h2>CLIC-CLAC: Pluma Extrema</h2>
+      <p>Edición Calambre · 50 Plumas · Fondos Animados · Música SNES 16-bit · Modo Bajo (3 dedos)</p>
+      <p class="author">© 2026 Gerardo Reyes Llamas</p>
+      <p>Todos los derechos reservados.</p>
+      <div class="modal-actions">
+        <button class="modal-btn" id="closeModal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Reinicio (sin confirm()) -->
+  <div class="modal-backdrop" id="resetModal">
+    <div class="modal-card">
+      <h2>¿Reiniciar progreso?</h2>
+      <p>Tus clics, racha del Modo Bajo y plumas desbloqueadas volverán a 0.</p>
+      <div class="modal-actions">
+        <button class="modal-btn secondary" id="cancelReset">Cancelar</button>
+        <button class="modal-btn" id="confirmReset">Sí, reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*!
+     * CLIC-CLAC: Pluma Extrema (Edición Calambre - 50 Plumas + Música SNES)
+     * © 2026 Gerardo Reyes Llamas. Todos los derechos reservados.
+     */
+    (() => {
+      "use strict";
+
+      const STORAGE_KEY = "clic_clac_pluma_extrema_v1";
+      const MUTE_KEY = "clic_clac_muted_v1";
+      const MUSIC_KEY = "clic_clac_music_v1";
+      const VIB_KEY = "clic_clac_vib_v1";
+
+      const PENS = [
+        // Oficina & Cyber/Elemental (1–10)
+        { id: 1, name: "Oficina Clásica", req: 0, body: "#1f6feb", cap: "#0d419d", clip: "#58a6ff", ink: "#58a6ff", bg: "#0d1321", ring: "#2b59c3", fx: "classic", snd: "plastic", cat: "office" },
+        { id: 2, name: "Ejecutiva Dorada", req: 25, body: "#d4af37", cap: "#9c7a19", clip: "#fff3b0", ink: "#ffd166", bg: "#1a1408", ring: "#d4af37", fx: "gold", snd: "metal", cat: "office" },
+        { id: 3, name: "Neón Cyber", req: 65, body: "#00f5d4", cap: "#00bbf9", clip: "#f15bb5", ink: "#00f5d4", bg: "#090b1a", ring: "#00f5d4", fx: "neon", snd: "synth", cat: "cyber" },
+        { id: 4, name: "Gelatina Rebelde", req: 140, body: "#ff5d8f", cap: "#ff99ac", clip: "#ffe066", ink: "#ff8fab", bg: "#1c0b16", ring: "#ff5d8f", fx: "jelly", snd: "boing", cat: "office" },
+        { id: 5, name: "Tormenta Rayos", req: 280, body: "#72efdd", cap: "#5e60ce", clip: "#e0fbfc", ink: "#9bf6ff", bg: "#080f1f", ring: "#64dfdf", fx: "lightning", snd: "zap", cat: "cyber" },
+        { id: 6, name: "Magma Volcánica", req: 500, body: "#ff5400", cap: "#6a040f", clip: "#ffba08", ink: "#ff6d00", bg: "#1c0905", ring: "#ff5400", fx: "magma", snd: "magma", cat: "cyber" },
+        { id: 7, name: "Criogénica Hielo", req: 900, body: "#90e0ef", cap: "#0077b6", clip: "#caf0f8", ink: "#ade8f4", bg: "#061826", ring: "#48cae4", fx: "ice", snd: "ice", cat: "cyber" },
+        { id: 8, name: "Nuclear Tóxica", req: 1500, body: "#80ed99", cap: "#38b000", clip: "#ccff33", ink: "#9ef01a", bg: "#0b1708", ring: "#70e000", fx: "nuclear", snd: "nuke", cat: "cyber" },
+        { id: 9, name: "Agujero Negro", req: 2500, body: "#240046", cap: "#10002b", clip: "#c77dff", ink: "#9d4edd", bg: "#050208", ring: "#7b2cbf", fx: "void", snd: "void", cat: "cyber" },
+        { id: 10, name: "Caos Cósmico", req: 4000, body: "#ff006e", cap: "#3a86ff", clip: "#ffbe0b", ink: "#ffffff", bg: "#14071c", ring: "#ff006e", fx: "cosmic", snd: "cosmic", cat: "cyber" },
+
+        // Terror & Maldición (11–16)
+        { id: 11, name: "Sangre Carmesí", req: 6500, body: "#a4161a", cap: "#660708", clip: "#e5383b", ink: "#e5383b", bg: "#170506", ring: "#ba181b", fx: "blood", snd: "heart", cat: "terror" },
+        { id: 12, name: "Espectro PS1", req: 9500, body: "#8d99ae", cap: "#2b2d42", clip: "#edf2f4", ink: "#cfd8dc", bg: "#121318", ring: "#6c757d", fx: "ghost", snd: "hollow", cat: "terror" },
+        { id: 13, name: "Cripta Ceniza", req: 13000, body: "#6c584c", cap: "#3d352e", clip: "#dde5b6", ink: "#c9ada7", bg: "#14100d", ring: "#9a8c98", fx: "ash", snd: "bone", cat: "terror" },
+        { id: 14, name: "Susurro Silencio", req: 17000, body: "#4a4e69", cap: "#22223b", clip: "#9a8c98", ink: "#f2e9e4", bg: "#0c0b12", ring: "#7f1d1d", fx: "silent", snd: "whisper", cat: "terror" },
+        { id: 15, name: "Pesadilla Tinta", req: 22000, body: "#111111", cap: "#000000", clip: "#d90429", ink: "#ef233c", bg: "#0a0a0a", ring: "#d90429", fx: "nightmare", snd: "crack", cat: "terror" },
+        { id: 16, name: "Eclipse de Hueso", req: 28000, body: "#f8f9fa", cap: "#212529", clip: "#adb5bd", ink: "#ffffff", bg: "#08080a", ring: "#e9ecef", fx: "eclipse", snd: "ritual", cat: "terror" },
+
+        // Glitch & Sistema Roto (17–21)
+        { id: 17, name: "CRT Desfasado", req: 35000, body: "#00f5ff", cap: "#ff0055", clip: "#ffffff", ink: "#00f5ff", bg: "#070b14", ring: "#ff0055", fx: "glitch", snd: "glitch", cat: "glitch" },
+        { id: 18, name: "Pixel Corrupto", req: 43000, body: "#ffbe0b", cap: "#8338ec", clip: "#06d6a0", ink: "#ff006e", bg: "#0e0617", ring: "#06d6a0", fx: "pixel", snd: "bitcrush", cat: "glitch" },
+        { id: 19, name: "Error 404", req: 52000, body: "#39ff14", cap: "#000000", clip: "#ff2a6d", ink: "#39ff14", bg: "#040d05", ring: "#39ff14", fx: "error404", snd: "beep", cat: "glitch" },
+        { id: 20, name: "Memoria Fantasma", req: 62000, body: "#a0c4ff", cap: "#5e60ce", clip: "#ffc6ff", ink: "#bdb2ff", bg: "#0c0f1f", ring: "#a0c4ff", fx: "afterimage", snd: "echo", cat: "glitch" },
+        { id: 21, name: "Kernel Pánico", req: 75000, body: "#ff003c", cap: "#141414", clip: "#00e5ff", ink: "#ff003c", bg: "#140407", ring: "#00e5ff", fx: "panic", snd: "alarm", cat: "glitch" },
+
+        // Post-Calambre (22–25)
+        { id: 22, name: "Resorte Titanio", req: 90000, body: "#ced4da", cap: "#495057", clip: "#f8f9fa", ink: "#dee2e6", bg: "#101419", ring: "#adb5bd", fx: "spring", snd: "titanium", cat: "boss" },
+        { id: 23, name: "Supernova Grafito", req: 110000, body: "#343a40", cap: "#f8f9fa", clip: "#ff9f1c", ink: "#ffbf69", bg: "#0c0c0e", ring: "#ff9f1c", fx: "nova", snd: "nova", cat: "boss" },
+        { id: 24, name: "Singularidad", req: 135000, body: "#10002b", cap: "#3c096c", clip: "#e0aaff", ink: "#c77dff", bg: "#030008", ring: "#9d4edd", fx: "singularity", snd: "sub", cat: "boss" },
+        { id: 25, name: "Trono Calambre", req: 170000, body: "#ffd700", cap: "#ff006e", clip: "#00f5d4", ink: "#ffe066", bg: "#120918", ring: "#ffd700", fx: "throne", snd: "throne", cat: "boss" },
+
+        // K-Pop (26–30)
+        { id: 26, name: "Lightstick Pastel", req: 210000, body: "#ff99c8", cap: "#b5179e", clip: "#c8b6ff", ink: "#ffc8dd", bg: "#190c1c", ring: "#ff70a6", fx: "kpop", snd: "kpop", cat: "kpop" },
+        { id: 27, name: "Encore Neón", req: 255000, body: "#00f5d4", cap: "#f15bb5", clip: "#fee440", ink: "#00f5d4", bg: "#0c1120", ring: "#f15bb5", fx: "kpop", snd: "kpop", cat: "kpop" },
+        { id: 28, name: "Fanchant Dorado", req: 305000, body: "#ffd166", cap: "#ef476f", clip: "#fff3b0", ink: "#ffd166", bg: "#1a1114", ring: "#ef476f", fx: "kpop", snd: "kpop", cat: "kpop" },
+        { id: 29, name: "Idol Prismática", req: 360000, body: "#a0c4ff", cap: "#bdb2ff", clip: "#ffc6ff", ink: "#9bf6ff", bg: "#110e24", ring: "#c77dff", fx: "kpop", snd: "kpop", cat: "kpop" },
+        { id: 30, name: "Comeback Legendario", req: 420000, body: "#7b2cbf", cap: "#ff006e", clip: "#ffd166", ink: "#ffbe0b", bg: "#12061e", ring: "#ffd166", fx: "kpop", snd: "kpop", cat: "kpop" },
+
+        // Animales (31–35)
+        { id: 31, name: "Tigre Bengala", req: 490000, body: "#fb8500", cap: "#141414", clip: "#ffb703", ink: "#ffb703", bg: "#1a0e05", ring: "#fb8500", fx: "animal", snd: "animal", cat: "animal" },
+        { id: 32, name: "Ajolote Pastel", req: 565000, body: "#ffafcc", cap: "#fb6f92", clip: "#a2d2ff", ink: "#ffc8dd", bg: "#1a0f18", ring: "#ff8fab", fx: "animal", snd: "animal", cat: "animal" },
+        { id: 33, name: "Lobo Lunar", req: 650000, body: "#8d99ae", cap: "#2b2d42", clip: "#edf2f4", ink: "#a8dadc", bg: "#0c1220", ring: "#8ecae6", fx: "animal", snd: "animal", cat: "animal" },
+        { id: 34, name: "Tucán Tropical", req: 745000, body: "#2a9d8f", cap: "#264653", clip: "#f4a261", ink: "#e9c46a", bg: "#071815", ring: "#2a9d8f", fx: "animal", snd: "animal", cat: "animal" },
+        { id: 35, name: "Dragón Esmeralda", req: 850000, body: "#06d6a0", cap: "#05668d", clip: "#ffd166", ink: "#80ed99", bg: "#051914", ring: "#06d6a0", fx: "animal", snd: "animal", cat: "animal" },
+
+        // Automotriz (36–40)
+        { id: 36, name: "Viper Blue", req: 970000, body: "#0055ff", cap: "#002b80", clip: "#f8f9fa", ink: "#4cc9f0", bg: "#050b1c", ring: "#0077ff", fx: "auto", snd: "v8", cat: "auto" },
+        { id: 37, name: "Turbo Boost", req: 1100000, body: "#e63946", cap: "#6c0b14", clip: "#dee2e6", ink: "#ff4d6d", bg: "#170709", ring: "#e63946", fx: "auto", snd: "turbo", cat: "auto" },
+        { id: 38, name: "Drift Nocturno", req: 1250000, body: "#7209b7", cap: "#3a0ca3", clip: "#ffbe0b", ink: "#f72585", bg: "#12061c", ring: "#ffbe0b", fx: "auto", snd: "drift", cat: "auto" },
+        { id: 39, name: "Fibra de Carbono", req: 1420000, body: "#343a40", cap: "#141414", clip: "#adb5bd", ink: "#e9ecef", bg: "#0d0f12", ring: "#6c757d", fx: "auto", snd: "carbon", cat: "auto" },
+        { id: 40, name: "Óxido Nitroso", req: 1620000, body: "#00b4d8", cap: "#03045e", clip: "#90e0ef", ink: "#00f5ff", bg: "#040e1a", ring: "#00b4d8", fx: "auto", snd: "nitro", cat: "auto" },
+
+        // Caricaturas de los 90' (41–45)
+        { id: 41, name: "VHS Retro 90s", req: 1850000, body: "#3a0ca3", cap: "#f72585", clip: "#4cc9f0", ink: "#4cc9f0", bg: "#0e081c", ring: "#f72585", fx: "cartoon90", snd: "vhs", cat: "cartoon90" },
+        { id: 42, name: "Plasma Cartoon", req: 2100000, body: "#80ed99", cap: "#7209b7", clip: "#ccff33", ink: "#9ef01a", bg: "#0f1909", ring: "#80ed99", fx: "cartoon90", snd: "slime", cat: "cartoon90" },
+        { id: 43, name: "Rayo Láser X", req: 2400000, body: "#ffbe0b", cap: "#0077b6", clip: "#00f5ff", ink: "#ffbe0b", bg: "#0b131e", ring: "#00f5ff", fx: "cartoon90", snd: "laser90", cat: "cartoon90" },
+        { id: 44, name: "Celuloide Clásico", req: 2750000, body: "#dda15e", cap: "#603808", clip: "#fefae0", ink: "#faedcd", bg: "#17110a", ring: "#dda15e", fx: "cartoon90", snd: "reel", cat: "cartoon90" },
+        { id: 45, name: "Sábado Épico", req: 3150000, body: "#ff006e", cap: "#8338ec", clip: "#ffbe0b", ink: "#00f5d4", bg: "#14091f", ring: "#ffbe0b", fx: "cartoon90", snd: "saturday", cat: "cartoon90" },
+
+        // Memes de Internet (46–50)
+        { id: 46, name: "Doge Bonk", req: 3600000, body: "#e9c46a", cap: "#b5832d", clip: "#fff3b0", ink: "#ffd166", bg: "#1a1409", ring: "#e9c46a", fx: "meme", snd: "bonk", cat: "meme" },
+        { id: 47, name: "GigaChad Gris", req: 4100000, body: "#6c757d", cap: "#212529", clip: "#f8f9fa", ink: "#dee2e6", bg: "#0e1012", ring: "#adb5bd", fx: "meme", snd: "chad", cat: "meme" },
+        { id: 48, name: "Nyan Arcoíris", req: 4650000, body: "#ff8fab", cap: "#4361ee", clip: "#ffd166", ink: "#00f5d4", bg: "#0c1026", ring: "#ff8fab", fx: "meme", snd: "nyan", cat: "meme" },
+        { id: 49, name: "Fine en Llamas", req: 5250000, body: "#f77f00", cap: "#6a2c0f", clip: "#fcbf49", ink: "#ff9f1c", bg: "#1a0b05", ring: "#f77f00", fx: "meme", snd: "fine", cat: "meme" },
+        { id: 50, name: "Stonks Épico", req: 6000000, body: "#00b4d8", cap: "#023e8a", clip: "#38b000", ink: "#70e000", bg: "#05141c", ring: "#38b000", fx: "meme", snd: "stonks", cat: "meme" }
+      ];
+
+      // Estado persistente
+      let clicks = 0;
+      let tripleStreak = 0;
+      let selectedPenIndex = 0;
+      let isMuted = false;
+      let musicEnabled = true;
+      let vibEnabled = true;
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        if (typeof saved.clicks === "number") clicks = saved.clicks;
+        if (typeof saved.tripleStreak === "number") tripleStreak = saved.tripleStreak;
+        if (typeof saved.selectedPenIndex === "number") selectedPenIndex = saved.selectedPenIndex;
+        if (localStorage.getItem(MUTE_KEY) === "1") isMuted = true;
+        if (localStorage.getItem(MUSIC_KEY) === "0") musicEnabled = false;
+        if (localStorage.getItem(VIB_KEY) === "0") vibEnabled = false;
+      } catch (_) {}
+
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const lvlPill = document.getElementById("lvlPill");
+      const penNameEl = document.getElementById("penName");
+      const progressFill = document.getElementById("progressFill");
+      const progressText = document.getElementById("progressText");
+      const clicksNum = document.getElementById("clicksNum");
+      const cpsNum = document.getElementById("cpsNum");
+      const fatigueLabel = document.getElementById("fatigueLabel");
+      const penSelector = document.getElementById("penSelector");
+      const muteBtn = document.getElementById("muteBtn");
+      const musicBtn = document.getElementById("musicBtn");
+      const vibBtn = document.getElementById("vibBtn");
+      const infoBtn = document.getElementById("infoBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const authorModal = document.getElementById("authorModal");
+      const closeModal = document.getElementById("closeModal");
+      const resetModal = document.getElementById("resetModal");
+      const cancelReset = document.getElementById("cancelReset");
+      const confirmReset = document.getElementById("confirmReset");
+      const tripleCountEl = document.getElementById("tripleCount");
+      const bassDots = [
+        document.getElementById("dot0"),
+        document.getElementById("dot1"),
+        document.getElementById("dot2")
+      ];
+
+      // Web Audio API (SFX + Música SNES 16-bit por categoría)
+      let audioCtx = null;
+      let musicTimer = null;
+      let musicStep = 0;
+      let musicStarted = false;
+      let currentTrackKey = "";
+
+      function ensureAudio(allowIfMuted = false) {
+        if (isMuted && !allowIfMuted) return null;
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
+          return audioCtx;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      const SNES_TRACKS = {
+        office: {
+          label: "Chill 124 BPM", bpm: 124,
+          melType: "triangle", arpType: "sine", bassType: "triangle",
+          melCut: 1650, arpCut: 2200, bassCut: 650,
+          mel:  [329.63, 0, 392.00, 440.00, 523.25, 0, 440.00, 392.00, 349.23, 0, 440.00, 523.25, 587.33, 523.25, 440.00, 392.00],
+          arp:  [659.25, 523.25, 783.99, 659.25, 698.46, 523.25, 880.00, 698.46, 783.99, 587.33, 987.77, 783.99, 659.25, 523.25, 783.99, 1046.50],
+          bass: [130.81, 130.81, 164.81, 130.81, 174.61, 174.61, 130.81, 174.61, 196.00, 196.00, 146.83, 196.00, 130.81, 146.83, 164.81, 196.00]
+        },
+        cyber: {
+          label: "Arcade 142 BPM", bpm: 142,
+          melType: "square", arpType: "sawtooth", bassType: "sawtooth",
+          melCut: 1950, arpCut: 2400, bassCut: 720,
+          mel:  [440.00, 440.00, 523.25, 0, 587.33, 659.25, 587.33, 523.25, 392.00, 0, 440.00, 523.25, 659.25, 587.33, 523.25, 440.00],
+          arp:  [880.00, 659.25, 523.25, 880.00, 987.77, 783.99, 587.33, 987.77, 880.00, 659.25, 523.25, 880.00, 783.99, 659.25, 523.25, 392.00],
+          bass: [110.00, 110.00, 220.00, 110.00, 98.00, 98.00, 196.00, 98.00, 87.31, 87.31, 174.61, 87.31, 98.00, 196.00, 110.00, 220.00]
+        },
+        terror: {
+          label: "Terror 92 BPM", bpm: 92,
+          melType: "triangle", arpType: "square", bassType: "sawtooth",
+          melCut: 900, arpCut: 1100, bassCut: 380,
+          mel:  [220.00, 0, 233.08, 0, 261.63, 233.08, 220.00, 0, 196.00, 0, 207.65, 0, 196.00, 174.61, 164.81, 0],
+          arp:  [440.00, 0, 329.63, 349.23, 0, 261.63, 0, 233.08, 392.00, 0, 293.66, 0, 329.63, 233.08, 220.00, 0],
+          bass: [55.00, 0, 55.00, 58.27, 55.00, 0, 51.91, 0, 49.00, 0, 49.00, 55.00, 41.20, 0, 55.00, 0]
+        },
+        glitch: {
+          label: "Glitch 150 BPM", bpm: 150,
+          melType: "square", arpType: "square", bassType: "sawtooth",
+          melCut: 2600, arpCut: 3000, bassCut: 950,
+          mel:  [554.37, 0, 622.25, 440.00, 0, 739.99, 311.13, 0, 698.46, 554.37, 0, 880.00, 415.30, 0, 622.25, 0],
+          arp:  [1108.73, 0, 880.00, 0, 1244.51, 622.25, 0, 932.33, 0, 1174.66, 554.37, 0, 1396.91, 0, 783.99, 0],
+          bass: [138.59, 0, 69.30, 138.59, 123.47, 0, 155.56, 77.78, 138.59, 0, 185.00, 0, 92.50, 138.59, 0, 103.83]
+        },
+        boss: {
+          label: "Boss 136 BPM", bpm: 136,
+          melType: "sawtooth", arpType: "triangle", bassType: "sawtooth",
+          melCut: 2100, arpCut: 2600, bassCut: 680,
+          mel:  [293.66, 293.66, 349.23, 440.00, 523.25, 440.00, 392.00, 349.23, 329.63, 392.00, 440.00, 587.33, 523.25, 440.00, 392.00, 329.63],
+          arp:  [587.33, 880.00, 698.46, 1046.50, 587.33, 880.00, 783.99, 1174.66, 659.25, 987.77, 880.00, 1174.66, 1046.50, 880.00, 783.99, 659.25],
+          bass: [73.42, 73.42, 146.83, 73.42, 87.31, 87.31, 174.61, 87.31, 98.00, 98.00, 196.00, 98.00, 82.41, 82.41, 164.81, 110.00]
+        },
+        kpop: {
+          label: "K-Pop 132 BPM", bpm: 132,
+          melType: "triangle", arpType: "triangle", bassType: "triangle",
+          melCut: 2500, arpCut: 3000, bassCut: 780,
+          mel:  [523.25, 659.25, 0, 783.99, 659.25, 587.33, 523.25, 0, 587.33, 698.46, 0, 880.00, 783.99, 659.25, 587.33, 523.25],
+          arp:  [1046.50, 783.99, 659.25, 1046.50, 1174.66, 880.00, 698.46, 1174.66, 1318.51, 987.77, 783.99, 1318.51, 1046.50, 783.99, 659.25, 1046.50],
+          bass: [130.81, 0, 261.63, 130.81, 146.83, 0, 293.66, 146.83, 164.81, 0, 329.63, 164.81, 196.00, 164.81, 146.83, 130.81]
+        },
+        animal: {
+          label: "Jungla 128 BPM", bpm: 128,
+          melType: "triangle", arpType: "square", bassType: "triangle",
+          melCut: 1500, arpCut: 1700, bassCut: 560,
+          mel:  [261.63, 0, 329.63, 392.00, 0, 329.63, 293.66, 0, 261.63, 293.66, 329.63, 0, 392.00, 329.63, 293.66, 220.00],
+          arp:  [523.25, 392.00, 0, 523.25, 659.25, 0, 587.33, 392.00, 523.25, 0, 659.25, 587.33, 783.99, 0, 587.33, 440.00],
+          bass: [130.81, 130.81, 0, 196.00, 146.83, 146.83, 0, 196.00, 130.81, 130.81, 0, 164.81, 196.00, 174.61, 146.83, 110.00]
+        },
+        auto: {
+          label: "Turbo 156 BPM", bpm: 156,
+          melType: "sawtooth", arpType: "square", bassType: "sawtooth",
+          melCut: 2400, arpCut: 2800, bassCut: 860,
+          mel:  [392.00, 392.00, 466.16, 523.25, 587.33, 523.25, 466.16, 392.00, 440.00, 440.00, 523.25, 587.33, 698.46, 587.33, 523.25, 440.00],
+          arp:  [783.99, 932.33, 1174.66, 932.33, 783.99, 932.33, 1174.66, 932.33, 880.00, 1046.50, 1318.51, 1046.50, 880.00, 1046.50, 1318.51, 1046.50],
+          bass: [98.00, 98.00, 196.00, 98.00, 98.00, 196.00, 98.00, 196.00, 110.00, 110.00, 220.00, 110.00, 110.00, 220.00, 146.83, 196.00]
+        },
+        cartoon90: {
+          label: "90s 138 BPM", bpm: 138,
+          melType: "square", arpType: "triangle", bassType: "triangle",
+          melCut: 2050, arpCut: 2500, bassCut: 700,
+          mel:  [392.00, 0, 493.88, 587.33, 523.25, 0, 440.00, 392.00, 329.63, 0, 440.00, 523.25, 587.33, 0, 493.88, 392.00],
+          arp:  [783.99, 659.25, 987.77, 783.99, 880.00, 698.46, 1046.50, 880.00, 783.99, 587.33, 987.77, 783.99, 659.25, 523.25, 880.00, 783.99],
+          bass: [196.00, 146.83, 196.00, 146.83, 174.61, 130.81, 174.61, 130.81, 164.81, 123.47, 164.81, 123.47, 146.83, 196.00, 146.83, 196.00]
+        },
+        meme: {
+          label: "Meme 148 BPM", bpm: 148,
+          melType: "square", arpType: "square", bassType: "triangle",
+          melCut: 2300, arpCut: 2700, bassCut: 780,
+          mel:  [523.25, 523.25, 0, 587.33, 659.25, 0, 523.25, 659.25, 783.99, 0, 659.25, 587.33, 523.25, 392.00, 523.25, 0],
+          arp:  [1046.50, 523.25, 783.99, 1046.50, 1174.66, 587.33, 880.00, 1174.66, 1318.51, 659.25, 987.77, 1318.51, 1046.50, 783.99, 659.25, 523.25],
+          bass: [130.81, 196.00, 130.81, 196.00, 146.83, 220.00, 146.83, 220.00, 164.81, 246.94, 164.81, 246.94, 196.00, 146.83, 130.81, 196.00]
+        }
+      };
+
+      function getTrackKeyForPen(pen) {
+        if (pen && pen.cat && SNES_TRACKS[pen.cat]) return pen.cat;
+        return "office";
+      }
+
+      function playSnesNote(freq, type, dur, vol, cutoff) {
+        if (!musicEnabled || !audioCtx || freq <= 0) return;
+        try {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(cutoff || 1800, now);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.015);
+        } catch (_) {}
+      }
+
+      function scheduleTrackLoop(trackKey) {
+        const track = SNES_TRACKS[trackKey] || SNES_TRACKS.office;
+        currentTrackKey = trackKey;
+        const stepMs = Math.max(90, Math.round(60000 / track.bpm / 2));
+        if (musicTimer) clearInterval(musicTimer);
+        musicTimer = setInterval(() => {
+          if (!musicEnabled || !audioCtx || audioCtx.state !== "running") return;
+          const active = SNES_TRACKS[currentTrackKey] || SNES_TRACKS.office;
+          const i = musicStep % 16;
+          playSnesNote(active.mel[i], active.melType, 0.14, 0.018, active.melCut);
+          playSnesNote(active.arp[i], active.arpType, 0.085, 0.013, active.arpCut);
+          if (i % 2 === 0) playSnesNote(active.bass[i], active.bassType, 0.22, 0.030, active.bassCut);
+          musicStep = (musicStep + 1) % 16;
+        }, stepMs);
+      }
+
+      function startMusicScheduler() {
+        if (!musicEnabled) return;
+        const ac = ensureAudio(true);
+        if (!ac) return;
+        const pen = PENS[selectedPenIndex] || PENS[0];
+        musicStarted = true;
+        scheduleTrackLoop(getTrackKeyForPen(pen));
+        updateMusicUI();
+      }
+
+      function syncMusicTrack(pen) {
+        const nextKey = getTrackKeyForPen(pen);
+        if (nextKey !== currentTrackKey) {
+          currentTrackKey = nextKey;
+          if (musicStarted && musicEnabled) scheduleTrackLoop(nextKey);
+          updateMusicUI();
+        }
+      }
+
+      function stopMusicScheduler() {
+        if (musicTimer) {
+          clearInterval(musicTimer);
+          musicTimer = null;
+        }
+        musicStarted = false;
+      }
+
+      const BASS_RATIOS = [1.0, 1.498, 2.0];
+
+      function playClickSound(pen, stepIdx, isOut) {
+        const ac = ensureAudio(false);
+        if (!ac) return;
+        try {
+          const now = ac.currentTime;
+          const ratio = BASS_RATIOS[stepIdx % 3];
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.connect(gain);
+          gain.connect(ac.destination);
+
+          let baseFreq = isOut ? 320 : 210;
+          let type = "triangle";
+          let dur = 0.08;
+
+          switch (pen.snd) {
+            case "metal": type = "sine"; baseFreq = isOut ? 620 : 410; dur = 0.1; break;
+            case "synth": type = "sawtooth"; baseFreq = isOut ? 260 : 180; dur = 0.09; break;
+            case "boing": type = "sine"; baseFreq = isOut ? 190 : 140; dur = 0.14; break;
+            case "zap": type = "square"; baseFreq = isOut ? 880 : 440; dur = 0.06; break;
+            case "magma": type = "sawtooth"; baseFreq = isOut ? 120 : 85; dur = 0.12; break;
+            case "ice": type = "sine"; baseFreq = isOut ? 1200 : 880; dur = 0.09; break;
+            case "nuke": type = "sawtooth"; baseFreq = isOut ? 95 : 65; dur = 0.18; break;
+            case "void": type = "sine"; baseFreq = isOut ? 72 : 52; dur = 0.16; break;
+            case "cosmic": type = "triangle"; baseFreq = isOut ? 520 : 330; dur = 0.13; break;
+            case "heart": type = "sine"; baseFreq = isOut ? 68 : 50; dur = 0.14; break;
+            case "hollow": type = "triangle"; baseFreq = isOut ? 240 : 170; dur = 0.11; break;
+            case "bone": type = "square"; baseFreq = isOut ? 380 : 260; dur = 0.05; break;
+            case "whisper": type = "sine"; baseFreq = isOut ? 420 : 300; dur = 0.1; break;
+            case "crack": type = "sawtooth"; baseFreq = isOut ? 700 : 200; dur = 0.07; break;
+            case "ritual": type = "triangle"; baseFreq = isOut ? 140 : 105; dur = 0.16; break;
+            case "glitch":
+            case "bitcrush": type = "square"; baseFreq = isOut ? 560 : 280; dur = 0.055; break;
+            case "beep": type = "square"; baseFreq = isOut ? 1020 : 760; dur = 0.05; break;
+            case "echo": type = "sine"; baseFreq = isOut ? 480 : 360; dur = 0.14; break;
+            case "alarm": type = "sawtooth"; baseFreq = isOut ? 840 : 620; dur = 0.08; break;
+            case "titanium": type = "triangle"; baseFreq = isOut ? 900 : 540; dur = 0.07; break;
+            case "nova": type = "sawtooth"; baseFreq = isOut ? 160 : 100; dur = 0.16; break;
+            case "sub": type = "sine"; baseFreq = isOut ? 58 : 42; dur = 0.18; break;
+            case "throne": type = "triangle"; baseFreq = isOut ? 523 : 392; dur = 0.16; break;
+            case "kpop": type = "triangle"; baseFreq = isOut ? 660 : 494; dur = 0.09; break;
+            case "animal": type = "triangle"; baseFreq = isOut ? 280 : 190; dur = 0.11; break;
+            case "v8": type = "sawtooth"; baseFreq = isOut ? 110 : 82; dur = 0.11; break;
+            case "turbo": type = "square"; baseFreq = isOut ? 780 : 520; dur = 0.08; break;
+            case "drift": type = "sawtooth"; baseFreq = isOut ? 440 : 310; dur = 0.12; break;
+            case "carbon": type = "triangle"; baseFreq = isOut ? 540 : 360; dur = 0.06; break;
+            case "nitro": type = "sawtooth"; baseFreq = isOut ? 640 : 320; dur = 0.13; break;
+            case "vhs": type = "square"; baseFreq = isOut ? 300 : 210; dur = 0.07; break;
+            case "slime": type = "sine"; baseFreq = isOut ? 240 : 150; dur = 0.13; break;
+            case "laser90": type = "square"; baseFreq = isOut ? 960 : 620; dur = 0.07; break;
+            case "reel": type = "triangle"; baseFreq = isOut ? 410 : 290; dur = 0.08; break;
+            case "saturday": type = "triangle"; baseFreq = isOut ? 587 : 440; dur = 0.12; break;
+            case "bonk": type = "sine"; baseFreq = isOut ? 260 : 180; dur = 0.09; break;
+            case "chad": type = "sawtooth"; baseFreq = isOut ? 98 : 73; dur = 0.15; break;
+            case "nyan": type = "square"; baseFreq = isOut ? 740 : 554; dur = 0.08; break;
+            case "fine": type = "triangle"; baseFreq = isOut ? 330 : 247; dur = 0.12; break;
+            case "stonks": type = "triangle"; baseFreq = isOut ? 523 : 392; dur = 0.11; break;
+            default: type = "triangle"; baseFreq = isOut ? 340 : 220; dur = 0.06;
+          }
+
+          osc.type = type;
+          osc.frequency.setValueAtTime(baseFreq * ratio, now);
+          if (pen.snd === "boing" || pen.snd === "zap" || pen.snd === "glitch" || pen.snd === "laser90") {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, baseFreq * ratio * 0.45), now + dur);
+          }
+
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+          osc.start(now);
+          osc.stop(now + dur + 0.01);
+        } catch (_) {}
+      }
+
+      // Canvas y DPR
+      let W = 0, H = 0, DPR = 1;
+      function resize() {
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.max(1, Math.floor(W * DPR));
+        canvas.height = Math.max(1, Math.floor(H * DPR));
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      // Elementos de fondo reciclados (bajo costo, 60 FPS)
+      const bgItems = [];
+      for (let i = 0; i < 20; i++) {
+        bgItems.push({
+          x: Math.random(),
+          y: Math.random(),
+          size: 0.4 + Math.random() * 1.4,
+          speed: 0.04 + Math.random() * 0.14,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function drawThemeBackground(pen, dt, now) {
+        const cat = pen.cat || "office";
+        ctx.save();
+        if (cat === "office") {
+          ctx.strokeStyle = pen.ring;
+          ctx.globalAlpha = 0.08;
+          ctx.lineWidth = 1;
+          const step = 42;
+          const offset = (now * 0.018) % step;
+          for (let x = -step; x < W + step; x += step) {
+            ctx.beginPath();
+            ctx.moveTo(x + offset, 0);
+            ctx.lineTo(x + offset - 30, H);
+            ctx.stroke();
+          }
+          ctx.fillStyle = pen.ink;
+          bgItems.forEach((b) => {
+            b.y -= b.speed * dt * 0.35;
+            if (b.y < -0.05) { b.y = 1.05; b.x = Math.random(); }
+            ctx.globalAlpha = 0.08;
+            ctx.beginPath();
+            ctx.arc(b.x * W, b.y * H, b.size * 10, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else if (cat === "cyber") {
+          ctx.fillStyle = pen.ink;
+          bgItems.forEach((b) => {
+            b.y += b.speed * dt * 1.4;
+            if (b.y > 1.08) { b.y = -0.08; b.x = Math.random(); }
+            ctx.globalAlpha = 0.14;
+            ctx.fillRect(b.x * W, b.y * H, 2, 18 + b.size * 22);
+          });
+        } else if (cat === "terror") {
+          ctx.fillStyle = pen.ring;
+          bgItems.forEach((b) => {
+            b.x += Math.sin(now * 0.0005 + b.phase) * dt * 0.025;
+            b.y += b.speed * dt * 0.25;
+            if (b.y > 1.1) { b.y = -0.1; b.x = Math.random(); }
+            ctx.globalAlpha = 0.07;
+            ctx.beginPath();
+            ctx.arc(b.x * W, b.y * H, b.size * 34, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else if (cat === "glitch") {
+          ctx.fillStyle = pen.ink;
+          ctx.globalAlpha = 0.055;
+          for (let y = 0; y < H; y += 12) {
+            ctx.fillRect(0, y, W, 2);
+          }
+          bgItems.forEach((b) => {
+            b.y += b.speed * dt * 0.9;
+            if (b.y > 1.05) { b.y = -0.05; b.x = Math.random(); }
+            ctx.globalAlpha = 0.12;
+            ctx.fillStyle = b.size > 1 ? pen.ring : pen.ink;
+            ctx.fillRect(b.x * W, b.y * H, 18 + b.size * 26, 3);
+          });
+        } else if (cat === "kpop") {
+          ctx.globalAlpha = 0.08;
+          ctx.fillStyle = pen.ring;
+          const beamX = W * 0.5 + Math.sin(now * 0.0012) * W * 0.35;
+          ctx.beginPath();
+          ctx.moveTo(beamX - 24, 0);
+          ctx.lineTo(beamX + 24, 0);
+          ctx.lineTo(beamX + 140, H);
+          ctx.lineTo(beamX - 140, H);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = pen.ink;
+          bgItems.forEach((b) => {
+            b.y += b.speed * dt * 0.55;
+            if (b.y > 1.05) { b.y = -0.05; b.x = Math.random(); }
+            ctx.globalAlpha = 0.18;
+            const r = 3 + b.size * 3;
+            ctx.fillRect(b.x * W - r, b.y * H - 1, r * 2, 2);
+            ctx.fillRect(b.x * W - 1, b.y * H - r, 2, r * 2);
+          });
+        } else if (cat === "auto") {
+          ctx.strokeStyle = pen.ink;
+          bgItems.forEach((b) => {
+            b.y += b.speed * dt * 2.2;
+            if (b.y > 1.1) { b.y = -0.1; b.x = Math.random(); }
+            ctx.globalAlpha = 0.14;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(b.x * W, b.y * H);
+            ctx.lineTo(b.x * W, b.y * H + 34);
+            ctx.stroke();
+          });
+        } else if (cat === "cartoon90" || cat === "meme") {
+          bgItems.forEach((b) => {
+            b.y -= b.speed * dt * 0.65;
+            if (b.y < -0.05) { b.y = 1.05; b.x = Math.random(); }
+            ctx.globalAlpha = 0.11;
+            ctx.fillStyle = b.size > 1.1 ? pen.clip : pen.ink;
+            ctx.beginPath();
+            ctx.arc(b.x * W, b.y * H, 4 + b.size * 5, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else {
+          // animal & boss
+          bgItems.forEach((b) => {
+            b.y -= b.speed * dt * 0.45;
+            if (b.y < -0.08) { b.y = 1.08; b.x = Math.random(); }
+            ctx.globalAlpha = 0.11;
+            ctx.strokeStyle = pen.ring;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(b.x * W, b.y * H, 5 + b.size * 7, 0, Math.PI * 2);
+            ctx.stroke();
+          });
+        }
+        ctx.restore();
+      }
+
+      function getHighestUnlocked() {
+        let idx = 0;
+        for (let i = 0; i < PENS.length; i++) {
+          if (clicks >= PENS[i].req) idx = i;
+        }
+        return idx;
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ clicks, tripleStreak, selectedPenIndex }));
+          localStorage.setItem(MUTE_KEY, isMuted ? "1" : "0");
+          localStorage.setItem(MUSIC_KEY, musicEnabled ? "1" : "0");
+          localStorage.setItem(VIB_KEY, vibEnabled ? "1" : "0");
+        } catch (_) {}
+      }
+
+      function updateMuteUI() {
+        muteBtn.textContent = isMuted ? "🔇 OFF" : "🔊 ON";
+        muteBtn.classList.toggle("muted", isMuted);
+      }
+
+      function updateMusicUI() {
+        const pen = PENS[selectedPenIndex] || PENS[0];
+        const track = SNES_TRACKS[getTrackKeyForPen(pen)] || SNES_TRACKS.office;
+        musicBtn.textContent = musicEnabled ? "🎵 ON" : "🎵 OFF";
+        musicBtn.title = "Música SNES: " + track.label;
+        musicBtn.setAttribute("aria-label", "Música SNES " + track.label);
+        musicBtn.classList.toggle("muted", !musicEnabled);
+      }
+
+      function updateVibUI() {
+        vibBtn.style.opacity = vibEnabled ? "1" : "0.45";
+      }
+
+      function buildSelector() {
+        const highest = getHighestUnlocked();
+        penSelector.innerHTML = "";
+        PENS.forEach((p, i) => {
+          const chip = document.createElement("button");
+          chip.className = "pen-chip" + (i === selectedPenIndex ? " active" : "") + (i > highest ? " locked" : "");
+          chip.textContent = i > highest ? ("🔒 " + p.id + ".") : (p.id + ". " + p.name.split(" ")[0]);
+          chip.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (i <= getHighestUnlocked()) {
+              selectedPenIndex = i;
+              updateHUD();
+              buildSelector();
+              saveState();
+            }
+          });
+          penSelector.appendChild(chip);
+        });
+      }
+
+      function updateHUD() {
+        const highest = getHighestUnlocked();
+        if (selectedPenIndex > highest) selectedPenIndex = highest;
+        const pen = PENS[selectedPenIndex];
+
+        syncMusicTrack(pen);
+        lvlPill.textContent = "NVL " + pen.id;
+        penNameEl.textContent = pen.name;
+        clicksNum.textContent = clicks.toLocaleString("es-MX");
+        tripleCountEl.textContent = "×" + tripleStreak;
+        document.documentElement.style.setProperty("--accent", pen.ring);
+
+        const next = PENS[highest + 1];
+        if (!next) {
+          progressFill.style.width = "100%";
+          progressText.textContent = "¡LEYENDA DEL CALAMBRE! (50/50 PLUMAS)";
+        } else {
+          const prevReq = PENS[highest].req;
+          const pct = Math.max(0, Math.min(100, ((clicks - prevReq) / (next.req - prevReq)) * 100));
+          progressFill.style.width = pct.toFixed(1) + "%";
+          progressText.textContent = "Siguiente: " + next.name + " (" + Math.max(0, next.req - clicks).toLocaleString("es-MX") + " clics)";
+        }
+      }
+
+      // Física y partículas de clic
+      let tipOut = false;
+      let tipAnim = 0;
+      let pressBounce = 0;
+      let shake = 0;
+      let glitchTimer = 0;
+      let rotOuter = 0;
+      let rotInner = 0;
+      const particles = [];
+      const waves = [];
+      const clickTimes = [];
+      let bassStep = 0;
+      let lastBassTime = 0;
+
+      function spawnEffects(pen, cx, cy) {
+        waves.push({ r: 22, maxR: Math.min(W, H) * 0.48, alpha: 0.85, color: pen.ring });
+        const count = 12;
+        for (let i = 0; i < count; i++) {
+          if (particles.length > 80) particles.shift();
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const spd = 2.2 + Math.random() * 4.5;
+          particles.push({
+            x: cx,
+            y: cy + 120,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            size: 2.5 + Math.random() * 4,
+            life: 1,
+            decay: 0.028 + Math.random() * 0.02,
+            color: i % 2 === 0 ? pen.ink : pen.clip
+          });
+        }
+
+        if (pen.cat === "glitch" || pen.fx === "lightning" || pen.fx === "nightmare") {
+          glitchTimer = 0.14;
+          shake = Math.max(shake, 7);
+        } else if (["nuke", "magma", "blood", "nova", "throne", "cosmic"].includes(pen.fx)) {
+          shake = Math.max(shake, 5);
+        }
+      }
+
+      function registerTap() {
+        const now = performance.now();
+        clicks++;
+        tipOut = !tipOut;
+        pressBounce = 1;
+
+        if (!musicStarted && musicEnabled) startMusicScheduler();
+
+        // Modo Bajo (1-2-3)
+        if (now - lastBassTime < 480) {
+          bassStep = (bassStep + 1) % 3;
+          if (bassStep === 2) tripleStreak++;
+        } else {
+          bassStep = 0;
+        }
+        lastBassTime = now;
+        bassDots.forEach((d, idx) => d.classList.toggle("active", idx <= bassStep));
+
+        // CPS
+        clickTimes.push(now);
+        while (clickTimes.length && now - clickTimes[0] > 1000) clickTimes.shift();
+
+        const newHighest = getHighestUnlocked();
+        if (clicks === PENS[newHighest].req) {
+          selectedPenIndex = newHighest;
+          buildSelector();
+        }
+
+        const pen = PENS[selectedPenIndex];
+        playClickSound(pen, bassStep, tipOut);
+        if (vibEnabled && navigator.vibrate) {
+          try { navigator.vibrate(12); } catch (_) {}
+        }
+
+        spawnEffects(pen, W / 2, H / 2);
+        updateHUD();
+        if (clicks % 5 === 0) saveState();
+      }
+
+      // Controles multi-toque (hasta 3 dedos)
+      canvas.addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        const limit = Math.min(e.changedTouches.length, 3);
+        for (let i = 0; i < limit; i++) registerTap();
+      }, { passive: false });
+
+      canvas.addEventListener("mousedown", (e) => {
+        if (e.button === 0) registerTap();
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space" && !e.repeat) {
+          e.preventDefault();
+          registerTap();
+        }
+      });
+
+      // Botones del HUD
+      muteBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        isMuted = !isMuted;
+        updateMuteUI();
+        saveState();
+      });
+
+      musicBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        musicEnabled = !musicEnabled;
+        if (musicEnabled) startMusicScheduler();
+        else stopMusicScheduler();
+        updateMusicUI();
+        saveState();
+      });
+
+      vibBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        vibEnabled = !vibEnabled;
+        updateVibUI();
+        saveState();
+      });
+
+      infoBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        authorModal.classList.add("open");
+      });
+
+      closeModal.addEventListener("click", () => authorModal.classList.remove("open"));
+      authorModal.addEventListener("click", (e) => {
+        if (e.target === authorModal) authorModal.classList.remove("open");
+      });
+
+      resetBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        resetModal.classList.add("open");
+      });
+
+      cancelReset.addEventListener("click", () => resetModal.classList.remove("open"));
+      resetModal.addEventListener("click", (e) => {
+        if (e.target === resetModal) resetModal.classList.remove("open");
+      });
+
+      confirmReset.addEventListener("click", () => {
+        clicks = 0;
+        tripleStreak = 0;
+        selectedPenIndex = 0;
+        saveState();
+        updateHUD();
+        buildSelector();
+        resetModal.classList.remove("open");
+      });
+
+      // Halo of the Sun giratorio (estrella de 5 picos)
+      function drawHaloOfTheSun(cx, cy, radius, pen) {
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        ctx.save();
+        ctx.rotate(rotOuter);
+        ctx.strokeStyle = pen.ring;
+        ctx.globalAlpha = 0.28;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.86, 0, Math.PI * 2);
+        ctx.stroke();
+
+        for (let i = 0; i < 12; i++) {
+          const a = (Math.PI * 2 * i) / 12;
+          const nx = Math.cos(a) * radius * 0.93;
+          const ny = Math.sin(a) * radius * 0.93;
+          ctx.beginPath();
+          if (i % 2 === 0) {
+            ctx.arc(nx, ny, radius * 0.032, 0, Math.PI * 2);
+          } else {
+            ctx.moveTo(Math.cos(a) * radius * 0.89, Math.sin(a) * radius * 0.89);
+            ctx.lineTo(Math.cos(a) * radius * 0.97, Math.sin(a) * radius * 0.97);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.rotate(-rotInner);
+        ctx.strokeStyle = pen.ink;
+        ctx.globalAlpha = 0.34;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.72, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const rStar = radius * 0.68;
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const idx = (i * 2) % 5;
+          const ang = -Math.PI / 2 + (idx * Math.PI * 2) / 5;
+          const px = Math.cos(ang) * rStar;
+          const py = Math.sin(ang) * rStar;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      function drawPen(cx, cy, pen) {
+        const scale = 1 - pressBounce * 0.05;
+        const wobble = pen.fx === "jelly" ? Math.sin(performance.now() * 0.015) * 0.09 * (0.4 + pressBounce) : 0;
+
+        ctx.save();
+        ctx.translate(cx, cy + pressBounce * 10);
+        ctx.rotate(wobble);
+        ctx.scale(scale, scale);
+
+        const bodyW = 46;
+        const bodyH = 190;
+        const topY = -bodyH / 2;
+
+        // Sombra
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.beginPath();
+        ctx.roundRect(-bodyW / 2 + 8, topY + 10, bodyW, bodyH + 40, 14);
+        ctx.fill();
+
+        // Botón superior
+        const btnPress = tipAnim * 16;
+        ctx.fillStyle = pen.clip;
+        ctx.beginPath();
+        ctx.roundRect(-12, topY - 34 + btnPress, 24, 34, 6);
+        ctx.fill();
+
+        // Punta retráctil
+        if (tipAnim > 0.05) {
+          ctx.fillStyle = "#d9d9d9";
+          ctx.beginPath();
+          ctx.moveTo(-4, topY + bodyH + 34);
+          ctx.lineTo(4, topY + bodyH + 34);
+          ctx.lineTo(1.8, topY + bodyH + 34 + tipAnim * 28);
+          ctx.lineTo(-1.8, topY + bodyH + 34 + tipAnim * 28);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = pen.ink;
+          ctx.beginPath();
+          ctx.arc(0, topY + bodyH + 34 + tipAnim * 28, 3.5 + (pen.fx === "nuclear" ? 1.5 : 0), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Cono inferior
+        ctx.fillStyle = "#e6e8ee";
+        ctx.beginPath();
+        ctx.moveTo(-bodyW / 2, topY + bodyH - 4);
+        ctx.lineTo(bodyW / 2, topY + bodyH - 4);
+        ctx.lineTo(8, topY + bodyH + 36);
+        ctx.lineTo(-8, topY + bodyH + 36);
+        ctx.closePath();
+        ctx.fill();
+
+        // Cuerpo principal
+        const grad = ctx.createLinearGradient(-bodyW / 2, 0, bodyW / 2, 0);
+        grad.addColorStop(0, pen.cap);
+        grad.addColorStop(0.45, pen.body);
+        grad.addColorStop(1, pen.cap);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(-bodyW / 2, topY, bodyW, bodyH, 10);
+        ctx.fill();
+
+        // Anillo central
+        ctx.fillStyle = pen.clip;
+        ctx.fillRect(-bodyW / 2 - 2, 0, bodyW + 4, 8);
+
+        // Clip lateral
+        ctx.fillStyle = pen.clip;
+        ctx.beginPath();
+        ctx.roundRect(bodyW / 2 - 2, topY + 14, 11, 86, 5);
+        ctx.fill();
+
+        // Brillo lateral
+        ctx.fillStyle = "rgba(255,255,255,0.22)";
+        ctx.beginPath();
+        ctx.roundRect(-bodyW / 2 + 6, topY + 12, 8, bodyH - 24, 4);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // Bucle principal
+      let lastTime = performance.now();
+      function loop(now) {
+        try {
+          const dt = Math.min(0.05, (now - lastTime) / 1000);
+          lastTime = now;
+          const pen = PENS[selectedPenIndex];
+
+          const targetTip = tipOut ? 1 : 0;
+          tipAnim += (targetTip - tipAnim) * Math.min(1, dt * 18);
+          pressBounce = Math.max(0, pressBounce - dt * 7);
+          shake = Math.max(0, shake - dt * 28);
+          glitchTimer = Math.max(0, glitchTimer - dt);
+
+          rotOuter += dt * 0.14;
+          rotInner += dt * 0.2;
+
+          while (clickTimes.length && now - clickTimes[0] > 1000) clickTimes.shift();
+          const cps = clickTimes.length;
+          cpsNum.textContent = cps.toFixed(1) + " CPS";
+          if (cps >= 12) fatigueLabel.textContent = "¡CALAMBRE!";
+          else if (cps >= 7) fatigueLabel.textContent = "SUDANDO";
+          else fatigueLabel.textContent = "RELAX";
+
+          ctx.fillStyle = pen.bg;
+          ctx.fillRect(0, 0, W, H);
+
+          drawThemeBackground(pen, dt, now);
+
+          const sx = shake > 0 ? (Math.random() - 0.5) * shake : 0;
+          const sy = shake > 0 ? (Math.random() - 0.5) * shake : 0;
+
+          ctx.save();
+          ctx.translate(sx, sy);
+
+          const cx = W / 2;
+          const cy = H / 2 - 12;
+          drawHaloOfTheSun(cx, cy, Math.min(W, H) * 0.36, pen);
+
+          for (let i = waves.length - 1; i >= 0; i--) {
+            const w = waves[i];
+            w.r += (w.maxR - w.r) * dt * 6;
+            w.alpha -= dt * 1.9;
+            if (w.alpha <= 0) { waves.splice(i, 1); continue; }
+            ctx.save();
+            ctx.strokeStyle = w.color;
+            ctx.globalAlpha = Math.max(0, w.alpha);
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy + 120, w.r, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          drawPen(cx, cy, pen);
+
+          if (glitchTimer > 0) {
+            ctx.save();
+            ctx.globalAlpha = 0.22;
+            ctx.fillStyle = pen.ink;
+            for (let i = 0; i < 4; i++) {
+              ctx.fillRect(0, Math.random() * H, W, 3 + Math.random() * 10);
+            }
+            ctx.restore();
+          }
+
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life -= p.decay;
+            if (p.life <= 0) { particles.splice(i, 1); continue; }
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          ctx.save();
+          ctx.translate(W - 14, H / 2);
+          ctx.rotate(-Math.PI / 2);
+          ctx.font = "700 10px system-ui, sans-serif";
+          ctx.fillStyle = "rgba(255,255,255,0.28)";
+          ctx.textAlign = "center";
+          ctx.fillText("© 2026 Gerardo Reyes Llamas", 0, 0);
+          ctx.restore();
+
+          ctx.restore();
+        } catch (_) {}
+        requestAnimationFrame(loop);
+      }
+
+      updateMuteUI();
+      updateMusicUI();
+      updateVibUI();
+      updateHUD();
+      buildSelector();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
